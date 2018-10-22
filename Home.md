@@ -15,4 +15,5 @@ File Organization:
 
 Directories
 - .index
-- .m2e
+- .m2e (Maven to Eclipse?)
+- .meta
