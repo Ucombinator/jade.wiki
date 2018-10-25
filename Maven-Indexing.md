@@ -6,11 +6,11 @@ To obtain a representative test base for Jade, we decided to index the Maven Cen
 
 Although the [`robots.txt`](https://storage.googleapis.com/maven-central/repos/central/data/robots.txt) file says all user-agents are prohibited, we emailed Les Vogel through the [`gcs-maven-mirror@googlegroups.com`](mailto:gcs-maven-mirror@googlegroups.com) address and he said we were fine to do whatever we wanted (within reason).
 
-Accessing files on Google Cloud Storage is relatively straightforward. A (very simple) example is given [here](https://googleapis.github.io/google-cloud-python/latest/#cloud-storage) under the "Cloud Storage" heading, but more specific examples will be given below.
-
-## Accessing the index
+Accessing files on Google Cloud Storage is relatively straightforward. A (very simple) example is given [here](https://googleapis.github.io/google-cloud-python/latest/#cloud-storage) under the "Cloud Storage" heading, but a more thorough walkthrough will be given below.
 
 (All example code given is in Python 3.7.0.)
+
+# Accessing the repository
 
 To access files on Google Cloud Storage (GCS), it appears necessary to have an account with Google Cloud Platform (GCP). Accounts can be created for free. Once an account is created, [follow these instructions](https://cloud.google.com/docs/authentication/production#auth-cloud-implicit-python) (under the heading "Obtaining and providing service account credentials manually" in the "GCP CONSOLE" box) to obtain an authentication `.json` file on your local machine. Almost nothing matters about the configuration except that the file correctly corresponds to your account.
 
@@ -64,13 +64,60 @@ blob = bucket.get_blob('blob-name')
 blob.download_to_filename('file-name')
 ```
 
-## Processing the index
+# Processing the index
 
 Now we have an index `index.tsv` that tells us all of the files in Maven as well as their sizes. As of this writing, a little processing provided the following statistics from the index:
 
 - Index file is 8.3 GiB
-- ~71mm blobs (71,364,531)
-- ~7.8mm .jar files (7,752,139)
+- ~71M blobs (71,364,531)
+- ~7.8M .jar files (7,752,139)
 - ~270k artifacts (269,285)
 - Total size of all files in repo: ~9TiB (10,103,426,642,816 bytes)
 - Total size of just .jar files: ~4TiB (4,586,501,379,706 bytes)
+
+## Hash and signature files
+
+A quick browse through the list of files will reveal that the predominant file types by extension are:
+
+1. `.md5` (18,072,497)
+2. `.sha1` (18,050,130)
+3. `.asc` (10,896,218)
+4. `.jar` (7,752,139)
+5. `.json` (6,307,140)
+
+`.md5` and `.sha1` files contain only hashes used to verify the integrity of other files. That is, a file `foo.bar` may have a `foo.bar.md5` or `foo.bar.sha1` (or both), in which case `foo.bar.md5` and/or `foo.bar.sha1` contain hashes of the file `foo.bar`.
+
+`.asc` files contain GPG signatures for a similar purpose. So a `foo.bar.asc` file contains the GPG signature of `foo.bar`.
+
+It may be worth noting that most `.asc` files seem to also have corresponding `.md5` and `.sha1` files, such that it is common to see all of the following:
+
+```
+foo.bar
+foo.bar.asc
+foo.bar.asc.md5
+foo.bar.asc.sha1
+foo.bar.md5
+foo.bar.sha1
+```
+
+We wanted to be sure of this assertion, though. We needed to verified that every `foo.md5`, `foo.sha1`, or `foo.asc` corresponds to an existing `foo`. To that end, we employed the use of some one-liners for the shell.
+
+### Verifying whether every hash file corresponds to a base file
+
+First, we produced a file containing just the filenames for every file in the index. We did this so we could later use the `comm` utility (which does a fast byte-wise line-by-line comparison of two files). This was done by:
+
+    $ perl -ane 'print "$F[1]\n"' < index.tsv > filenames.txt
+
+This puts the filenames in the file `filenames.txt`.
+
+Then we produced a file containing the names of files which we *expect* to exist based on the presence of their hash files (either `.md5` or `.sha1`):
+
+    $ perl -ane 'if ($F[1] =~ /\.(md5|sha1)/) {print "$`\n"}' < index.tsv | uniq > hash-basenames.txt
+
+(We use `uniq` to ensure we have no duplicates.)
+
+Now we can compare the two lists:
+
+    $ comm -3 filenames.txt hash-basenames.txt
+
+[to be continued]
