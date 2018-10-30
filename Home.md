@@ -5,7 +5,8 @@ Browse Maven: https://central.maven.org/maven2/
 
 ## Maven Files
 
-Root in google: repos/central/data
+Root in google: https://storage.googleapis.com/maven-central/repos/central/data
+
 Root on webserver: https://central.maven.org/maven2/
 
 File Extensions:
@@ -29,4 +30,3 @@ Every <foo>.md5 or <foo>.sha1 has a corresponding <foo> with a small number of e
 
 ## Signature files
 TODO: .asc files
-
