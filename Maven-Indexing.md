@@ -112,12 +112,39 @@ This puts the filenames in the file `filenames.txt`.
 
 Then we produced a file containing the names of files which we *expect* to exist based on the presence of their hash files (either `.md5` or `.sha1`):
 
-    $ perl -ane 'if ($F[1] =~ /\.(md5|sha1)/) {print "$`\n"}' < index.tsv | uniq > hash-basenames.txt
+    $ perl -ane 'if ($F[1] =~ /\.(md5|sha1)/) {print "$`\n"}' < index.tsv > hash-basenames.txt
 
-(We use `uniq` to ensure we have no duplicates.)
+This would take the file names from the previous section and produce:
 
-Now we can compare the two lists:
+```
+foo.bar
+foo.bar.asc
+foo.bar.asc
+foo.bar.asc
+foo.bar
+foo.bar
+```
 
-    $ comm -3 filenames.txt hash-basenames.txt
+We can see that there are some duplicates. To remove duplicates and also sort the output, we wrote small programs (TODO: link to those):
 
-[to be continued]
+    $ ./uniqsemisort < hash-basenames.txt > hash-basenames.txt
+
+Now we can compare the expected filenames (in `hash-basenames.txt`) to the full list of existing filenames (`filenames.txt`):
+
+    $ comm -1 -3 filenames.txt hash-basenames.txt > hash-comparison.txt
+
+The resulting output file, `hash-comparison.txt`, contains a list of files which we expected to exist (based on the presence of either a `.md5` or `.sha1` file) but which did not exist.
+
+### Analyzing the missing hash files
+
+We came up with some 2,985 missing files.
+
+There are 54 `central-metadata.json` files. These are not listed when browsing Maven Central's folders through the browser, but they are accessible.
+
+There are 495 `maven-metadata.xml` files. All of these are nested inside of dot-folders (either `.DAV` or `.svn`). There is one extra `#maven-metadata.xml`.
+
+There are 154 `*.gz` files. 150 of these are in the top-level `.index` directory and appear to be concerned with the index itself. 4 exist in other places.
+
+### Verifying whether every GPG signature file corresponds to a base file
+
+TODO
