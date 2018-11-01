@@ -165,4 +165,4 @@ The resulting output file, `asc-comparison.txt`, contains a list of files which 
 
 ### Analyzing the missing GPG signature files
 
-We found 4,472 files in the `sorted-asc-basenames.txt`.
+We found 4,471 files in the `sorted-asc-basenames.txt`.
