@@ -127,11 +127,11 @@ foo.bar
 
 We can see that there are some duplicates. To remove duplicates and also sort the output, we wrote small programs (TODO: link to those):
 
-    $ ./uniqsemisort < hash-basenames.txt > hash-basenames.txt
+    $ ./uniqsemisort < hash-basenames.txt > sorted-hash-basenames.txt
 
-Now we can compare the expected filenames (in `hash-basenames.txt`) to the full list of existing filenames (`filenames.txt`):
+Now we can compare the expected filenames (in `sorted-hash-basenames.txt`) to the full list of existing filenames (`filenames.txt`):
 
-    $ comm -1 -3 filenames.txt hash-basenames.txt > hash-comparison.txt
+    $ comm -1 -3 filenames.txt sorted-hash-basenames.txt > hash-comparison.txt
 
 The resulting output file, `hash-comparison.txt`, contains a list of files which we expected to exist (based on the presence of either a `.md5` or `.sha1` file) but which did not exist.
 
@@ -147,4 +147,22 @@ There are 154 `*.gz` files. 150 of these are in the top-level `.index` directory
 
 ### Verifying whether every GPG signature file corresponds to a base file
 
-TODO
+A similar process can be used for verifying the `.asc` (GPG signature) files.
+
+Assuming we already have `filenames.txt` from previously:
+
+    $ perl -ane 'if ($F[1] =~ /\.asc/) {print "$`\n"}' < index.tsv > asc-basenames.txt
+
+Then we uniqsemisort it:
+
+    $ ./uniqsemisort < asc-basenames.txt > sorted-asc-basenames.txt
+
+And compare to the original filenames:
+
+    $ comm -1 -3 filenames.txt sorted-asc-basenames.txt > asc-comparison.txt
+
+The resulting output file, `asc-comparison.txt`, contains a list of files which we expected to exist (based on the presence of a `.asc` file) but which did not exist.
+
+### Analyzing the missing GPG signature files
+
+[todo]
