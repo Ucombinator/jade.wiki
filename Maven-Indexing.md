@@ -43,8 +43,6 @@ We now have access to the Bucket in the form of a `Bucket` object in the interpr
 A tab-separated index file (`index.tsv`) can be generated:
 
 ```python
-[...]
-
 i = 0
 with open('index.tsv', 'w') as f:
     for blob in bucket.list_blobs():
