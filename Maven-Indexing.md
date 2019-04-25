@@ -34,9 +34,11 @@ client = storage.Client.from_service_account_json(AUTH_FILE)
 bucket = client.get_bucket(MAVEN_BUCKET)
 ```
 
-We now have access to the Bucket. There are many methods in the Bucket object, but we only care about `bucket.list_blobs()`, which will provide an iterator over all the blobs (object) in the bucket (repository). (This method takes an optional parameter, `max_results`, which denoted the maximum number of blobs to iterate through.)
+"Bucket" is the GCP term for what might otherwise be called a "repository". It is essentially just a collection of files (called "blobs" in the GCP lexicon) and metadata about those files. The `maven-central` bucket contains all of the files of the Maven repository and sufficient metadata to process those files (such as by recreating a local Maven clone, or determining which files are largest, etc.).
 
 ## Building a local index of files in the repository
+
+We now have access to the Bucket in the form of a `Bucket` object in the interpreter. There are many methods in the `Bucket`, but we only care about `bucket.list_blobs()`, which will provide an iterator over all the blobs (object) in the bucket (repository). (This method accepts an optional parameter, `max_results`, which denotes the maximum number of blobs to iterate through.)
 
 A tab-separated index file (`index.tsv`) can be generated:
 
@@ -49,17 +51,28 @@ with open('index.tsv', 'w') as f:
         f.write(f"{i}\t{blob.name}\t{blob.size}\n")
 ```
 
-The file will have three columns: the number of the blob in the index, the name of the blob (which is the full file name in the repository), and the size of that blob in bytes.
+The file will have three columns: the number of the blob in the index, the name of the blob (which is the full file name in the repository), and the size of that blob in bytes. For example, here are the first ten lines of the `index.tsv` file I generated:
 
-Note that building the index took just shy of 9 hours.
+```
+1	README.md	1238
+2	index.html	3155
+3	repos/central/data/./94a8262a403880.properties	301
+4	repos/central/data/./9e9bbc30f020cf.properties	310
+5	repos/central/data/./9e9bbc30f020cf.properties.md5	32
+6	repos/central/data/./9e9bbc30f020cf.properties.sha1	40
+7	repos/central/data/./archetype-catalog.xml	6552513
+8	repos/central/data/./archetype-catalog.xml.md5	32
+9	repos/central/data/./archetype-catalog.xml.sha1	40
+10	repos/central/data/./fb69c44c24b38.properties	307
+```
+
+Note that building the complete index took just shy of 9 hours, and there does not appear to be a faster way to perform this operation.
 
 ## Downloading individual blobs
 
 To download a blob `blob-name` to a file `file-name`, simply do:
 
 ```python
-[...]
-
 blob = bucket.get_blob('blob-name')
 blob.download_to_filename('file-name')
 ```
@@ -77,7 +90,7 @@ Now we have an index `index.tsv` that tells us all of the files in Maven as well
 
 ## Hash and signature files
 
-A quick browse through the list of files will reveal that the predominant file types by extension are:
+Further processing the list of files will reveal that the predominant file types by extension are:
 
 1. `.md5` (18,072,497)
 2. `.sha1` (18,050,130)
@@ -128,6 +141,13 @@ foo.bar
 We can see that there are some duplicates. To remove duplicates and also sort the output, we wrote small programs (TODO: link to those):
 
     $ ./uniqsemisort < hash-basenames.txt > sorted-hash-basenames.txt
+
+For example, the previous file names would be reduced to:
+
+```
+foo.bar
+foo.bar.asc
+```
 
 Now we can compare the expected filenames (in `sorted-hash-basenames.txt`) to the full list of existing filenames (`filenames.txt`):
 
